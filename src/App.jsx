@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useState } from 'react'
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import './App.css'
 
 import Footer from './components/Footer.jsx'
@@ -97,6 +97,7 @@ function AdminGuard({ children }) {
 
 // MAIN WEBSITE
 function AppContent() {
+  const { pathname } = useLocation()
   const [products, setProducts] = useState([])
   const [productsLoading, setProductsLoading] = useState(true)
   const [productsError, setProductsError] = useState('')
@@ -109,6 +110,10 @@ function AppContent() {
     const savedWishlist = localStorage.getItem('as-fashion-wishlist')
     return savedWishlist ? JSON.parse(savedWishlist) : []
   })
+
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [pathname])
 
   useEffect(() => {
     localStorage.setItem('as-fashion-cart', JSON.stringify(cartItems))
@@ -215,7 +220,13 @@ function AppContent() {
   return (
     <div className="app">
       <div className="announcement">
-        Complimentary shipping on orders above ₹999
+        <span className="announcement-copy">
+          <strong>THE SPY STYLE EDIT</strong>
+          <span>Complimentary shipping on orders above ₹999</span>
+        </span>
+        <Link className="announcement-cta" to="/category/all">
+          Explore new arrivals <span aria-hidden="true">→</span>
+        </Link>
       </div>
 
       <Header

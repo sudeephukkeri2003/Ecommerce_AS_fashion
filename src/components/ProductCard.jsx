@@ -1,7 +1,8 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { formatPrice } from '../data/products.js'
 
 function ProductCard({ product, onAddToCart, isWishlisted, onToggleWishlist }) {
+  const navigate = useNavigate()
   const discount = product.originalPrice > product.price
     ? Math.round((1 - product.price / product.originalPrice) * 100)
     : 0
@@ -27,6 +28,12 @@ function ProductCard({ product, onAddToCart, isWishlisted, onToggleWishlist }) {
       selectedVariantId: defaultVariant?.sku || `${defaultSize}-${defaultColor}`,
       selectedVariantStock: variantStock,
     })
+  }
+
+  function placeOrder() {
+    if (unavailable) return
+    addToCart()
+    navigate('/checkout')
   }
 
   return (
@@ -55,6 +62,10 @@ function ProductCard({ product, onAddToCart, isWishlisted, onToggleWishlist }) {
           </button>
           <Link className="view-product-link" to={`/product/${product.id}`}>View Details</Link>
         </div>
+        <button className="product-place-order" type="button" onClick={placeOrder} disabled={unavailable}>
+          Place Order
+          <span aria-hidden="true">→</span>
+        </button>
       </div>
     </article>
   )

@@ -55,25 +55,38 @@ function CartPage({ items, setCartItems }) {
                   <img src={item.image} alt={item.name} />
                   <div className="cart-item-copy">
                     <h2>{item.name}</h2>
-                    {item.selectedSize && <p>Size: {item.selectedSize}</p>}
-                    {item.selectedColor && <p>Color: {item.selectedColor}</p>}
+                    <div className="cart-item-options">
+                      {item.selectedSize && <span>Size <strong>{item.selectedSize}</strong></span>}
+                      {item.selectedColor && <span>Color <strong>{item.selectedColor}</strong></span>}
+                    </div>
+                    <div className="cart-item-bottom">
                     <div className="cart-quantity">
                       <button type="button" aria-label={`Decrease ${item.name} quantity`} onClick={() => changeQuantity(item, -1)}>−</button>
                       <span>{item.quantity}</span>
                       <button type="button" aria-label={`Increase ${item.name} quantity`} onClick={() => changeQuantity(item, 1)} disabled={item.quantity >= stock}>+</button>
                     </div>
-                    <strong>{formatPrice(item.price * item.quantity)}</strong>
+                      <div className="cart-item-line-total">
+                        <small>Item total</small>
+                        <strong>{formatPrice(item.price * item.quantity)}</strong>
+                      </div>
+                    </div>
                   </div>
-                  <button type="button" onClick={() => removeItem(item)}>Remove</button>
+                  <button className="cart-item-remove" type="button" onClick={() => removeItem(item)}>Remove</button>
                 </article>
               )
             })}
           </div>
           <aside className="cart-summary">
-            <p>Subtotal <strong>{formatPrice(subtotal)}</strong></p>
-            <small>Shipping and taxes calculated at checkout.</small>
+            <div className="cart-summary-heading">
+              <span>YOUR ORDER</span>
+              <h2>Order summary</h2>
+            </div>
+            <p className="cart-summary-line"><span>Items ({items.reduce((count, item) => count + item.quantity, 0)})</span><strong>{formatPrice(subtotal)}</strong></p>
+            <div className="cart-summary-shipping"><span>Shipping &amp; taxes</span><strong>Calculated at checkout</strong></div>
+            <p className="cart-summary-subtotal"><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></p>
+            <small>Complimentary shipping on orders above ₹999.</small>
             <Link to="/checkout" className="detail-add-button">Continue to Checkout</Link>
-            <Link to="/category/men">Continue shopping</Link>
+            <Link className="cart-continue-shopping" to="/category/men">Continue shopping <span aria-hidden="true">→</span></Link>
           </aside>
         </div>
       )}

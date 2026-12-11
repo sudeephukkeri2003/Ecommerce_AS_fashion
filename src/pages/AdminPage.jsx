@@ -144,7 +144,9 @@ function AdminPage() {
 
             <div className="admin-order-total">
               <strong>{formatPrice(Number(order.total || 0))}</strong>
-              <span>{order.status}</span>
+              <span className={`order-status order-status-${String(order.status || 'pending').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>
+                {order.status || 'Pending'}
+              </span>
             </div>
           </article>
         ))}

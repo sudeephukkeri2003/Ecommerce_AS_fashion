@@ -137,110 +137,119 @@ function AdminLoginPage() {
 
   return (
     <main className="admin-login-page">
-      <div className="admin-login-card">
-        <p className="detail-eyebrow">SPY FASHIONS</p>
-
-        <h1>
-          {creatingAccount
-            ? 'Create your account'
-            : selectedRole === 'admin' ? 'Admin sign in' : 'Customer sign in'}
-        </h1>
-
-        <p>
-          {creatingAccount
-            ? 'Create a customer account.'
-            : selectedRole === 'admin'
-              ? 'Sign in to manage the store.'
-              : 'Sign in to shop.'}
-        </p>
-
-        <form ref={formRef} autoComplete="off" onSubmit={handleSubmit}>
-          {!creatingAccount && (
-            <fieldset className="account-role-selector" disabled={loading}>
-              <legend>Sign in as</legend>
-              <button
-                type="button"
-                className={selectedRole === 'customer' ? 'is-active' : ''}
-                aria-pressed={selectedRole === 'customer'}
-                onClick={() => switchRole('customer')}
-              >
-                Customer
-              </button>
-              <button
-                type="button"
-                className={selectedRole === 'admin' ? 'is-active' : ''}
-                aria-pressed={selectedRole === 'admin'}
-                onClick={() => switchRole('admin')}
-              >
-                Admin
-              </button>
-            </fieldset>
-          )}
-
-          <label htmlFor="account-email">
-            Email
-          </label>
-
-          <input
-            id="account-email"
-            type="email"
-            autoComplete="off"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@example.com"
-            required
-          />
-
-          <label htmlFor="account-password">
-            Password
-          </label>
-
-          <input
-            id="account-password"
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder="At least 6 characters"
-            minLength={6}
-            required
-          />
-
-          {error && (
-            <p className="admin-login-error" role="alert">
-              {error}
+      <div className="auth-border-shell">
+        <section className={`auth-card${selectedRole === 'admin' ? ' admin-mode' : ''}${creatingAccount ? ' register-mode' : ''}`} aria-label="SPY FASHIONS account access">
+          <aside className="auth-side-panel" aria-live="polite">
+            <p className="auth-side-eyebrow">SPY FASHIONS</p>
+            <h2>{selectedRole === 'admin' ? 'Shop with us.' : 'Welcome back.'}</h2>
+            <p className="auth-side-copy">
+              {selectedRole === 'admin'
+                ? 'Discover considered styles for every day and every occasion.'
+                : 'Manage products, inventory and orders from your seller desk.'}
             </p>
-          )}
+            {!creatingAccount && (
+              <button
+                className="auth-side-switch"
+                type="button"
+                disabled={loading}
+                onClick={() => switchRole(selectedRole === 'admin' ? 'customer' : 'admin')}
+              >
+                Switch to {selectedRole === 'admin' ? 'customer' : 'admin'} sign in
+                <span aria-hidden="true">→</span>
+              </button>
+            )}
+          </aside>
 
-          {message && (
-            <p className="admin-login-message" role="status">
-              {message}
+          <section className="auth-form-panel">
+            <p className="auth-form-eyebrow">{creatingAccount ? 'JOIN THE COMMUNITY' : 'SPY FASHIONS ACCOUNT'}</p>
+            <h1>
+              {creatingAccount
+                ? 'Create your account'
+                : selectedRole === 'admin' ? 'Admin sign in' : 'Customer sign in'}
+            </h1>
+            <p className="auth-form-intro">
+              {creatingAccount
+                ? 'Create a customer account to start shopping.'
+                : selectedRole === 'admin'
+                  ? 'Sign in to manage your store.'
+                  : 'Sign in to explore your next favourite.'}
             </p>
-          )}
 
-          <button
-            type="submit"
-            className="primary-button"
-            disabled={loading}
-          >
-            {loading
-              ? creatingAccount ? 'Creating account...' : 'Signing in...'
-              : creatingAccount ? 'Create account' : 'Sign in'}
-          </button>
-        </form>
+            {!creatingAccount && (
+              <fieldset className="account-role-selector" disabled={loading}>
+                <legend>Continue as</legend>
+                <button
+                  type="button"
+                  className={selectedRole === 'customer' ? 'is-active' : ''}
+                  aria-pressed={selectedRole === 'customer'}
+                  onClick={() => switchRole('customer')}
+                >
+                  Customer
+                </button>
+                <button
+                  type="button"
+                  className={selectedRole === 'admin' ? 'is-active' : ''}
+                  aria-pressed={selectedRole === 'admin'}
+                  onClick={() => switchRole('admin')}
+                >
+                  Admin
+                </button>
+              </fieldset>
+            )}
 
-        {(creatingAccount || selectedRole === 'customer') && (
-          <button
-            className="auth-mode-toggle"
-            type="button"
-            disabled={loading}
-            onClick={toggleAccountCreation}
-          >
-            {creatingAccount
-              ? 'Already have an account? Sign in'
-              : 'New customer? Create an account'}
-          </button>
-        )}
+            <form ref={formRef} autoComplete="off" onSubmit={handleSubmit}>
+              <div className="auth-input-box">
+                <input
+                  id="account-email"
+                  type="email"
+                  autoComplete="off"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder=" "
+                  required
+                />
+                <label htmlFor="account-email">Email address</label>
+              </div>
+
+              <div className="auth-input-box">
+                <input
+                  id="account-password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder=" "
+                  minLength={6}
+                  required
+                />
+                <label htmlFor="account-password">Password</label>
+              </div>
+
+              {error && <p className="admin-login-error" role="alert">{error}</p>}
+              {message && <p className="admin-login-message" role="status">{message}</p>}
+
+              <button type="submit" className="auth-submit-button" disabled={loading}>
+                {loading
+                  ? creatingAccount ? 'Creating account...' : 'Signing in...'
+                  : creatingAccount ? 'Create account' : 'Sign in'}
+                {!loading && <span aria-hidden="true">→</span>}
+              </button>
+            </form>
+
+            {(creatingAccount || selectedRole === 'customer') && (
+              <button
+                className="auth-mode-toggle"
+                type="button"
+                disabled={loading}
+                onClick={toggleAccountCreation}
+              >
+                {creatingAccount
+                  ? 'Already have an account? Sign in'
+                  : 'New customer? Create an account'}
+              </button>
+            )}
+          </section>
+        </section>
       </div>
     </main>
   )
