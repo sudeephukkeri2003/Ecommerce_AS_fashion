@@ -13,9 +13,10 @@ const categoryFallbackImages = {
 function CategorySection() {
   return (
     <section className="section category-section">
-      <div className="section-heading">
-        <p>EXPLORE</p>
-        <h2>Shop By Category</h2>
+      <div className="section-heading category-section-heading">
+        <p><span aria-hidden="true">✦</span> EXPLORE <span aria-hidden="true">✦</span></p>
+        <h2>Shop By <em>Category</em></h2>
+        <div className="category-heading-rule"><span>FIND YOUR STYLE</span></div>
       </div>
       <div className="category-grid">
         {categories.map((category) => {

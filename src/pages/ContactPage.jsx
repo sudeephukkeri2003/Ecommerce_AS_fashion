@@ -54,6 +54,42 @@ function ContactPage() {
           </Link>
         </div>
       </div>
+
+      <section className="faq-section" aria-labelledby="faq-heading">
+        <div className="faq-heading-row">
+          <div>
+            <p className="detail-eyebrow">HERE TO HELP</p>
+            <h2 id="faq-heading">Frequently asked questions</h2>
+          </div>
+          <span className="faq-count">06 ANSWERS</span>
+        </div>
+        <div className="faq-list">
+          <details className="faq-item">
+            <summary><span>01</span> How can I place an order?</summary>
+            <p>Choose a product, select an available size and colour, and add it to your bag. Continue to checkout and enter your delivery details to place the order.</p>
+          </details>
+          <details className="faq-item">
+            <summary><span>02</span> How do I find the right size?</summary>
+            <p>Open the product page and review the sizes shown there. Product availability can vary, so only selectable sizes are available for that item.</p>
+          </details>
+          <details className="faq-item">
+            <summary><span>03</span> How much does delivery cost?</summary>
+            <p>Shipping charges, if applicable, are shown during checkout before you place your order.</p>
+          </details>
+          <details className="faq-item">
+            <summary><span>04</span> Where can I check my order?</summary>
+            <p>Sign in with your customer account and open “My orders” from the header to view your order details and current status.</p>
+          </details>
+          <details className="faq-item">
+            <summary><span>05</span> Can I cancel or return an order?</summary>
+            <p>Please contact us as soon as possible with your order details. We’ll help you with the available options for that order.</p>
+          </details>
+          <details className="faq-item">
+            <summary><span>06</span> How can I ask about a product?</summary>
+            <p>Message us on WhatsApp or email us with the product name and your question. We can help with availability, colours, and other product details.</p>
+          </details>
+        </div>
+      </section>
     </main>
   )
 }

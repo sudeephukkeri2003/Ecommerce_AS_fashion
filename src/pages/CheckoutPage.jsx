@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { formatPrice } from '../data/products.js'
 
-function CheckoutPage({ items, setCartItems }) {
-  const [orderPlaced, setOrderPlaced] = useState(false)
-  const [orderId, setOrderId] = useState('')
+function CheckoutPage({ items }) {
+  const navigate = useNavigate()
   const [fullName, setFullName] = useState('')
   const [phoneNumber, setPhoneNumber] = useState('')
   const [nameError, setNameError] = useState('')
@@ -28,8 +27,7 @@ function CheckoutPage({ items, setCartItems }) {
 
   function validatePhoneNumber(value) {
     if (value.length !== 10) return 'Phone number must contain exactly 10 digits.'
-    if (!value.startsWith('6')) return 'Phone number must start with 6.'
-    if (!value.endsWith('9')) return 'Phone number must end with 9.'
+    if (!/^[6-9]\d{9}$/.test(value)) return 'Enter a valid Indian mobile number starting with 6, 7, 8, or 9.'
     return ''
   }
 
@@ -58,37 +56,13 @@ function CheckoutPage({ items, setCartItems }) {
       return
     }
     setPhoneNumber(value)
-    if (value && !value.startsWith('6')) {
-      setPhoneError('Phone number must start with 6.')
-    } else if (value.length === 10 && !value.endsWith('9')) {
-      setPhoneError('Phone number must end with 9.')
+    if (value && !/^[6-9]/.test(value)) {
+      setPhoneError('Indian mobile numbers must start with 6, 7, 8, or 9.')
+    } else if (value.length === 10 && !/^[6-9]\d{9}$/.test(value)) {
+      setPhoneError('Enter a valid 10-digit Indian mobile number.')
     } else {
       setPhoneError('')
     }
-  }
-
-  if (orderPlaced) {
-    return (
-      <main className="empty-state">
-        <p className="detail-eyebrow">ORDER CONFIRMED</p>
-
-        <h1>Thank You!</h1>
-
-        <p>Your order has been placed successfully.</p>
-
-        <p>
-          <strong>Order ID: {orderId}</strong>
-        </p>
-
-        <p>
-          Total: <strong>{formatPrice(subtotal)}</strong>
-        </p>
-
-        <Link className="outline-button" to="/">
-          CONTINUE SHOPPING
-        </Link>
-      </main>
-    )
   }
 
   if (items.length === 0) {
@@ -121,19 +95,26 @@ function CheckoutPage({ items, setCartItems }) {
           onSubmit={(event) => {
             event.preventDefault()
 
-            const nextNameError = validateFullName(fullName)
-            const nextPhoneError = validatePhoneNumber(phoneNumber)
+            const nextNameError = validateFullName(fullName) || nameError
+            const nextPhoneError = validatePhoneNumber(phoneNumber) || phoneError
             setNameError(nextNameError)
             setPhoneError(nextPhoneError)
             if (nextNameError || nextPhoneError) return
 
-            const newOrderId = `ASF-${Date.now()
-              .toString()
-              .slice(-6)}`
-
-            setOrderId(newOrderId)
-            setCartItems([])
-            setOrderPlaced(true)
+            const formData = new FormData(event.currentTarget)
+            const deliveryDetails = {
+              customer_name: fullName.trim(),
+              customer_phone: phoneNumber,
+              customer_address: String(formData.get('address') || '').trim(),
+              customer_city: String(formData.get('city') || '').trim(),
+              customer_pincode: String(formData.get('pincode') || '').trim(),
+            }
+            try {
+              sessionStorage.setItem('spy-checkout-draft', JSON.stringify(deliveryDetails))
+              navigate('/payment')
+            } catch {
+              setNameError('We could not continue to payment. Please try again.')
+            }
           }}
         >
           <h2>Delivery Details</h2>
@@ -165,7 +146,6 @@ function CheckoutPage({ items, setCartItems }) {
               onChange={updatePhoneNumber}
               onBlur={() => setPhoneError(phoneNumber ? validatePhoneNumber(phoneNumber) : 'Enter your phone number.')}
               autoComplete="tel-national"
-              maxLength={10}
               aria-invalid={Boolean(phoneError)}
               aria-describedby={phoneError ? 'checkout-phone-error' : undefined}
               required
@@ -176,6 +156,7 @@ function CheckoutPage({ items, setCartItems }) {
           <label>
             Address
             <textarea
+              name="address"
               placeholder="House No., Street, Area"
               required
             />
@@ -184,17 +165,17 @@ function CheckoutPage({ items, setCartItems }) {
           <div className="checkout-row">
             <label>
               City
-              <input type="text" placeholder="City" required />
+              <input name="city" type="text" placeholder="City" required />
             </label>
 
             <label>
               PIN Code
-              <input type="text" placeholder="PIN Code" required />
+              <input name="pincode" type="text" inputMode="numeric" placeholder="PIN Code" required />
             </label>
           </div>
 
           <button type="submit" className="detail-add-button">
-            PLACE ORDER
+            CONTINUE TO PAYMENT
           </button>
         </form>
 

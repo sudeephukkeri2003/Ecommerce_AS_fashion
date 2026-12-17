@@ -10,6 +10,26 @@ function AdminPage() {
   const [productsLoading, setProductsLoading] = useState(true)
   const [error, setError] = useState('')
   const [productsError, setProductsError] = useState('')
+  const [statusSaving, setStatusSaving] = useState('')
+
+  async function updateOrderStatus(orderId, status) {
+    setStatusSaving(orderId)
+    setError('')
+    const { error: updateError } = await supabase
+      .from('orders')
+      .update({ status })
+      .eq('order_id', orderId)
+
+    if (updateError) {
+      setError(`Could not update ${orderId}: ${updateError.message}`)
+    } else {
+      setOrders((current) => current.map((order) =>
+        order.order_id === orderId ? { ...order, status } : order
+      ))
+      window.dispatchEvent(new CustomEvent('spy-order-status-updated', { detail: { orderId, status } }))
+    }
+    setStatusSaving('')
+  }
 
   useEffect(() => {
     async function loadOrders() {
@@ -145,8 +165,22 @@ function AdminPage() {
             <div className="admin-order-total">
               <strong>{formatPrice(Number(order.total || 0))}</strong>
               <span className={`order-status order-status-${String(order.status || 'pending').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>
-                {order.status || 'Pending'}
+                {order.status || 'pending'}
               </span>
+              <label className="admin-order-status-control">
+                <span>Update status</span>
+                <select
+                  value={String(order.status || 'pending').toLowerCase()}
+                  disabled={statusSaving === order.order_id}
+                  onChange={(event) => updateOrderStatus(order.order_id, event.target.value)}
+                  aria-label={`Update status for order ${order.order_id}`}
+                >
+                  {['pending', 'processing', 'dispatched', 'delivered', 'cancelled'].map((status) => (
+                    <option key={status} value={status}>{status}</option>
+                  ))}
+                </select>
+                {statusSaving === order.order_id && <small>Saving…</small>}
+              </label>
             </div>
           </article>
         ))}

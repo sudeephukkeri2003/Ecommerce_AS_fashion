@@ -7,6 +7,7 @@ import Header from './components/Header.jsx'
 
 import CartPage from './pages/CartPage.jsx'
 import CheckoutPage from './pages/CheckoutPage.jsx'
+import PaymentPage from './pages/PaymentPage.jsx'
 import CategoryPage from './pages/CategoryPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import ProductPage from './pages/ProductPage.jsx'
@@ -340,9 +341,13 @@ function AppContent() {
           element={
             <CheckoutPage
               items={cartItems}
-              setCartItems={setCartItems}
             />
           }
+        />
+
+        <Route
+          path="/payment"
+          element={<PaymentPage items={cartItems} setCartItems={setCartItems} />}
         />
 
         <Route

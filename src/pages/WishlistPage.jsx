@@ -7,7 +7,7 @@ function WishlistPage({ products, wishlist, onToggleWishlist, onAddToCart }) {
   )
 
   return (
-    <main className="catalog-page">
+    <main className="catalog-page wishlist-page">
       <div className="catalog-heading">
         <p className="detail-eyebrow">SPY FASHIONS / SAVED ITEMS</p>
         <h1>My Wishlist</h1>
@@ -22,7 +22,9 @@ function WishlistPage({ products, wishlist, onToggleWishlist, onAddToCart }) {
           onToggleWishlist={onToggleWishlist}
         />
       ) : (
-        <div className="empty-state">
+        <div className="empty-state wishlist-empty-state">
+          <span className="wishlist-empty-icon" aria-hidden="true">♡</span>
+          <p className="detail-eyebrow">A LITTLE SOMETHING FOR LATER</p>
           <h2>Your wishlist is empty</h2>
           <p>Save products you love and find them here later.</p>
 

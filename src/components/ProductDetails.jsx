@@ -16,6 +16,13 @@ function ProductDetails({ product, onAddToCart, isWishlisted, onToggleWishlist }
       : []
     return [...new Set([product.image, ...gallery].filter(Boolean))]
   }, [product.image, product.images])
+  const activeImageIndex = Math.max(0, images.indexOf(selectedImage))
+
+  function moveImage(direction) {
+    if (images.length < 2) return
+    const nextIndex = (activeImageIndex + direction + images.length) % images.length
+    setSelectedImage(images[nextIndex])
+  }
 
   const selectedVariant = product.variants?.find((variant) =>
     (!variant.size || variant.size === size) &&
@@ -55,6 +62,13 @@ function ProductDetails({ product, onAddToCart, isWishlisted, onToggleWishlist }
         <div className="product-detail-gallery">
           <div className="detail-image-main">
             <img src={selectedImage || product.image} alt={product.name} />
+            {images.length > 1 && (
+              <>
+                <button className="detail-image-slide detail-image-previous" type="button" onClick={() => moveImage(-1)} aria-label="Previous product image">‹</button>
+                <button className="detail-image-slide detail-image-next" type="button" onClick={() => moveImage(1)} aria-label="Next product image">›</button>
+                <span className="detail-image-count">{activeImageIndex + 1} / {images.length}</span>
+              </>
+            )}
           </div>
           {images.length > 1 && (
             <div className="detail-image-thumbnails" aria-label="Product images">

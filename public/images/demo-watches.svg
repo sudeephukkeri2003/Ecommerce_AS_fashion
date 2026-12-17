@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 960" role="img" aria-label="Watches demo product placeholder">
+  <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#ede9df"/><stop offset="1" stop-color="#b7ae9d"/></linearGradient><linearGradient id="gold" x2="1"><stop stop-color="#94713d"/><stop offset=".5" stop-color="#e5c681"/><stop offset="1" stop-color="#87622d"/></linearGradient></defs>
+  <rect width="800" height="960" fill="url(#bg)"/><circle cx="400" cy="420" r="224" fill="#f5f1e8" opacity=".65"/><path d="M350 160h100l25 168H325zM325 512h150l-25 188H350z" fill="url(#gold)"/><circle cx="400" cy="420" r="142" fill="#242422" stroke="url(#gold)" stroke-width="20"/><circle cx="400" cy="420" r="112" fill="#e7dfcf"/><path d="M400 420V340m0 80 65 38" stroke="#41362a" stroke-width="11" stroke-linecap="round"/><circle cx="400" cy="420" r="10" fill="#aa8449"/>
+  <text x="56" y="820" fill="#302b22" font-family="Arial,sans-serif" font-size="24" letter-spacing="7">SPY FASHIONS / WATCHES</text><text x="56" y="878" fill="#302b22" font-family="Georgia,serif" font-size="42">DEMO PRODUCT IMAGE</text>
+</svg>

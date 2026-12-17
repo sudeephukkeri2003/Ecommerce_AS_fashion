@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 960" role="img" aria-label="Footwear demo product placeholder">
+  <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#e8e9e5"/><stop offset="1" stop-color="#afb4ad"/></linearGradient><linearGradient id="shoe" x2="1" y2="1"><stop stop-color="#e8e1d5"/><stop offset="1" stop-color="#aca18d"/></linearGradient></defs>
+  <rect width="800" height="960" fill="url(#bg)"/><circle cx="620" cy="210" r="165" fill="#fff" opacity=".48"/><path d="M177 525q65-25 120-118l78-130 95 65 49 115q76 55 142 67 38 8 54 58 9 30-28 43-210 60-434 4-76-19-76-62z" fill="url(#shoe)" stroke="#675e50" stroke-width="12"/><path d="m349 388 89 55m-122-6 83 53m-117-6 73 48" stroke="#746858" stroke-width="12" stroke-linecap="round"/><path d="M185 622q275 66 535-12" stroke="#fffdf8" stroke-width="18"/>
+  <text x="56" y="820" fill="#30332f" font-family="Arial,sans-serif" font-size="24" letter-spacing="7">SPY FASHIONS / FOOTWEAR</text><text x="56" y="878" fill="#30332f" font-family="Georgia,serif" font-size="42">DEMO PRODUCT IMAGE</text>
+</svg>

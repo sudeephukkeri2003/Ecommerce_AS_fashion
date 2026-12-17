@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import CategorySection from '../components/CategorySection.jsx'
 import ProductGrid from '../components/ProductGrid.jsx'
+import { categories } from '../data/products.js'
 
 function HomePage({ products, onAddToCart, wishlist, onToggleWishlist, productsLoading }) {
   return (
@@ -15,18 +16,39 @@ function HomePage({ products, onAddToCart, wishlist, onToggleWishlist, productsL
       </section>
       <CategorySection products={products} />
       <section className="section products-section">
-        <div className="section-heading">
-          <p>DISCOVER</p>
-          <h2>Trending Now</h2>
+        <div className="section-heading trending-heading">
+          <p><span aria-hidden="true">✦</span> DISCOVER <span aria-hidden="true">✦</span></p>
+          <h2>Trending <span>Now</span></h2>
+          <div className="trending-heading-rule"><span>THE EDIT</span></div>
         </div>
         {productsLoading ? (
           <p className="catalog-empty">Loading the latest collection…</p>
-        ) : products.length ? (
-          <ProductGrid products={products.slice(0, 4)} onAddToCart={onAddToCart} wishlist={wishlist} onToggleWishlist={onToggleWishlist} />
         ) : (
-          <p className="catalog-empty">New pieces are coming soon. Please check back shortly.</p>
+          <div className="trending-category-list">
+            {categories.map((category) => {
+              const categoryProducts = products.filter((product) =>
+                String(product.category || '').trim().toLowerCase() === category.slug
+              ).slice(0, 5)
+
+              return (
+                <section className={`trending-category trending-category-${category.slug}`} key={category.slug}>
+                  <div className="trending-category-heading">
+                    <div>
+                      <p className="detail-eyebrow">TRENDING COLLECTION · {category.number}</p>
+                      <h3>{category.name}</h3>
+                    </div>
+                    <Link to={`/category/${category.slug}`}>SHOP {category.name.toUpperCase()} <span aria-hidden="true">→</span></Link>
+                  </div>
+                  {categoryProducts.length ? (
+                    <ProductGrid products={categoryProducts} onAddToCart={onAddToCart} wishlist={wishlist} onToggleWishlist={onToggleWishlist} />
+                  ) : (
+                    <p className="trending-category-empty">New {category.name.toLowerCase()} styles are coming soon.</p>
+                  )}
+                </section>
+              )
+            })}
+          </div>
         )}
-        <div className="center-button"><Link className="outline-button" to="/category/men">VIEW ALL PRODUCTS</Link></div>
       </section>
       <section className="promo">
         <div>

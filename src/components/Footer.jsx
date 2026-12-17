@@ -1,6 +1,15 @@
 import { Link } from 'react-router-dom'
 import { categories } from '../data/products.js'
 
+const categoryIcons = {
+  men: <><circle cx="12" cy="7" r="3.5" /><path d="M5 21v-1.5a7 7 0 0 1 14 0V21" /></>,
+  women: <><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4" /><circle cx="12" cy="12" r="3" /></>,
+  kids: <><circle cx="12" cy="12" r="8.5" /><path d="M9 10h.01M15 10h.01M9 15c1.7 1.7 4.3 1.7 6 0" /></>,
+  watches: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3.5 2M9 2.5h6M9 21.5h6" /></>,
+  bags: <><path d="M4 8h16l-1 12H5L4 8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></>,
+  footwear: <><path d="M3 15c3.2 0 5.5-1 7-4l2 2c1.4 1.4 3.6 2 6 2 1.7 0 3 .8 3 2v3H4a2 2 0 0 1-2-2v-1c0-1.1.4-2 1-2Z" /><path d="m12 14 2-1M10.5 15.5l2-1" /></>,
+}
+
 function Footer() {
   return (
     <>
@@ -13,7 +22,13 @@ function Footer() {
         </div>
         <div className="footer-column">
           <h4>SHOP</h4>
-          {categories.map((category) => <Link key={category.slug} to={`/category/${category.slug}`}>{category.name}</Link>)}
+          {categories.map((category) => (
+            <Link className="footer-category-link" key={category.slug} to={`/category/${category.slug}`}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">{categoryIcons[category.slug]}</svg>
+              <span>{category.name}</span>
+              <b aria-hidden="true">→</b>
+            </Link>
+          ))}
         </div>
         <div className="footer-column">
           <h4>HELP</h4>

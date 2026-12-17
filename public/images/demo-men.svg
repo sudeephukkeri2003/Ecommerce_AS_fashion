@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 960" role="img" aria-label="Men's demo product placeholder">
+  <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#e9e0d2"/><stop offset="1" stop-color="#b8a58c"/></linearGradient><linearGradient id="shirt" x2="0.8" y2="1"><stop stop-color="#262421"/><stop offset="1" stop-color="#51463a"/></linearGradient></defs>
+  <rect width="800" height="960" fill="url(#bg)"/><circle cx="650" cy="205" r="165" fill="#f7f1e8" opacity=".48"/>
+  <path d="M280 195 350 160h100l70 35 116 95-67 112-71-43v355H302V359l-71 43-67-112z" fill="url(#shirt)"/>
+  <path d="m350 160 50 60 50-60-35-22h-30z" fill="#ddd2c2"/><path d="M400 221v493" stroke="#c4b49b" stroke-width="5" opacity=".55"/>
+  <text x="56" y="820" fill="#25231f" font-family="Arial,sans-serif" font-size="24" letter-spacing="7">SPY FASHIONS / MEN</text><text x="56" y="878" fill="#25231f" font-family="Georgia,serif" font-size="42">DEMO PRODUCT IMAGE</text>
+</svg>
