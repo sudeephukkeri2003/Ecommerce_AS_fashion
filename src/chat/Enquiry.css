@@ -1,0 +1,26 @@
+.sf-enquiry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px;
+  margin-top: 10px;
+  border: 1px solid #ebdabe;
+  border-radius: 16px;
+  background: white;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.sf-enquiry :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  border: 1px solid #d9bd89;
+  border-radius: 8px;
+  background: #fffaf0;
+  color: inherit;
+  font: inherit;
+}
+.sf-enquiry textarea { resize: vertical; }
+.sf-enquiry button { background: var(--navy); color: white; padding: 8px; }

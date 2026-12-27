@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import './App.css'
 
+import ShoppingChat from './chat/ShoppingChat.jsx'
 import Footer from './components/Footer.jsx'
 import Header from './components/Header.jsx'
 
@@ -365,6 +366,7 @@ function AppContent() {
       </Routes>
 
       <Footer />
+      <ShoppingChat cart={{ items: cartItems, addToCart, products }} />
     </div>
   )
 }

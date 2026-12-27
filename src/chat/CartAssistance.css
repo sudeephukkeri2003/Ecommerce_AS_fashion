@@ -1,0 +1,26 @@
+.sf-cart-assist {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  margin-top: 10px;
+  background: white;
+  border: 1px solid #ebdabe;
+  border-radius: 14px;
+  padding: 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.sf-cart-assist :is(input, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #d9bd89;
+  border-radius: 8px;
+  background: #fffaf0;
+  font: inherit;
+}
+.sf-cart-assist button { background: var(--navy); color: white; padding: 8px; }
+.sf-cart-assist a { text-decoration: underline; color: var(--navy); }
+.sf-cart-assist [role=alert] { color: #9b2626; }
+.sf-product .sf-cart-start { display: flex; color: var(--navy); background: #f9e7c6; padding: 8px 14px; }

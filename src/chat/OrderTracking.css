@@ -1,0 +1,19 @@
+.sf-orders {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+.sf-orders article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid #ebdabe;
+  background: white;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.sf-orders ul { margin: 4px 0; padding-left: 18px; }
+.sf-orders button { background: var(--navy); color: white; margin-top: 6px; }
