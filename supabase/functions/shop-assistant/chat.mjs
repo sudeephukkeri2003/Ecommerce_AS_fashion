@@ -8,7 +8,12 @@ import { enquiryOffer, submitEnquiry } from './enquiry.mjs'
 import { trackOrders } from './orders.mjs'
 import { activePreferences, shoppingDefaults, preferenceAction, localPreferenceApi, uniqueKeys } from './persistent-preferences.mjs'
 
-const developmentProject = 'cuykkaxdcwovjcrvjlna'
+const demoUrl = 'https://cuykkaxdcwovjcrvjlna.supabase.co'
+const localUrls = new Set([
+  'http://kong:8000', 'http://supabase_kong_spy-chatbot:8000',
+  'http://127.0.0.1:54321', 'http://localhost:54321',
+  'http://127.0.0.1:57721', 'http://supabase_kong_spy-chatbot-catalogue-disposable:8000',
+])
 const conversations = new Map()
 
 export async function handleChat(request, env, createClient, send = fetch) {
@@ -18,7 +23,15 @@ export async function handleChat(request, env, createClient, send = fetch) {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Vary': 'Origin',
   }
-  if (origin) {
+  if (env.SUPABASE_URL === demoUrl) {
+    const approved = env.SHOP_ASSISTANT_DEMO_ORIGIN
+    if (!origin || origin !== approved || !/^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.vercel\.app$/.test(approved)) {
+      return new Response(null, { status: 403 })
+    }
+    cors['Access-Control-Allow-Origin'] = origin
+  } else if (!localUrls.has(env.SUPABASE_URL) || env.SHOP_ASSISTANT_DEMO_ORIGIN) {
+    return Response.json({ error: 'Shopping assistant configuration pending' }, { status: 503 })
+  } else if (origin) {
     if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(origin)) {
       return new Response(null, { status: 403 })
     }
@@ -38,11 +51,8 @@ async function respond(request, env, createClient, send) {
   if (env.PREFERENCES_BACKEND_ENABLED === 'true' && !localPreferenceApi.has(url)) {
     return fail(503, 'Preferences unavailable')
   }
-  const allowed = ['https://' + developmentProject + '.supabase.co', 'http://kong:8000',
-    'http://supabase_kong_spy-chatbot:8000', 'http://127.0.0.1:54321', 'http://localhost:54321',
-    'http://127.0.0.1:57721', 'http://supabase_kong_spy-chatbot-catalogue-disposable:8000']
-  if (!allowed.includes(url) || !env.SUPABASE_ANON_KEY || !env.GEMINI_API_KEY || !env.GEMINI_MODEL) {
-    return fail(503, 'Development configuration pending')
+  if (!env.SUPABASE_ANON_KEY || !env.GEMINI_API_KEY?.trim() || !env.GEMINI_MODEL?.trim()) {
+    return fail(503, 'Shopping assistant configuration pending')
   }
   const authorization = request.headers.get('Authorization')
   if (!authorization?.startsWith('Bearer ')) return fail(401, 'Sign in required')

@@ -2,17 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatPrice } from '../data/products.js'
 import { supabase } from '../supabaseClient.js'
+import { mergeOrders, readOrders, saveOrder } from '../data/orderHistory.js'
 
-function OrdersPage() {
-  const [orders] = useState(() => {
-    const savedOrders = localStorage.getItem('spy-fashions-orders')
-    try {
-      const parsed = JSON.parse(savedOrders || '[]')
-      return Array.isArray(parsed) ? parsed : []
-    } catch {
-      return []
-    }
-  })
+function OrdersPage({ owner }) {
+  const [orders] = useState(() => readOrders(owner))
   const [currentOrders, setCurrentOrders] = useState(orders)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -22,12 +15,12 @@ function OrdersPage() {
   async function cancelOrder(orderId) {
     setCancellingOrderId(orderId)
     setCancelError('')
-    const { data: { user } } = await supabase.auth.getUser()
+    if (!owner) return
     const { data, error } = await supabase
       .from('orders')
       .update({ status: 'cancelled' })
       .eq('order_id', orderId)
-      .eq('customer_id', user?.id || '00000000-0000-0000-0000-000000000000')
+      .eq('customer_id', owner)
       .in('status', ['pending', 'processing'])
       .select('order_id,status')
 
@@ -41,7 +34,7 @@ function OrdersPage() {
       )
       setCurrentOrders(updated)
       try {
-        localStorage.setItem('spy-fashions-orders', JSON.stringify(updated))
+        saveOrder(owner, updated.find(order => order.order_id === orderId))
       } catch {
         // Keep the updated order visible for this session if browser storage is unavailable.
       }
@@ -52,21 +45,16 @@ function OrdersPage() {
   useEffect(() => {
     let active = true
     async function loadCustomerOrders() {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (user) {
+      if (owner === false) setLoadError('Your account could not be verified. Please sign in again.')
+      if (owner) {
         const { data, error } = await supabase
           .from('orders')
-          .select('*')
-          .eq('customer_id', user.id)
+          .select('order_id,customer_id,created_at,items,total,status,payment_status')
+          .eq('customer_id', owner)
           .order('created_at', { ascending: false })
         if (!active) return
         if (error) setLoadError('Live order updates are unavailable. Showing orders saved on this device.')
-        else {
-          const localById = new Map(orders.map((order) => [order.order_id, order]))
-          const remoteOrders = (data || []).map((order) => ({ ...localById.get(order.order_id), ...order }))
-          const remoteIds = new Set(remoteOrders.map((order) => order.order_id))
-          setCurrentOrders([...remoteOrders, ...orders.filter((order) => !remoteIds.has(order.order_id))])
-        }
+        else setCurrentOrders(mergeOrders(owner, data || [], orders))
       }
       if (active) setLoading(false)
     }
@@ -83,19 +71,19 @@ function OrdersPage() {
       active = false
       window.removeEventListener('spy-order-status-updated', onStatusUpdate)
     }
-  }, [orders])
+  }, [orders, owner])
 
   return (
     <main className="orders-page">
       <div className="page-heading">
-        <p className="detail-eyebrow">YOUR SPY FASHIONS ACCOUNT</p>
+        <p className="detail-eyebrow">{owner === null ? 'GUEST ORDERS IN THIS TAB' : 'YOUR SPY FASHIONS ACCOUNT'}</p>
         <h1>My Orders</h1>
         <p>Follow your recent purchases and order details.</p>
       </div>
 
-      {loading ? <div className="orders-empty-state"><p>Loading your orders…</p></div> : loadError && <p className="orders-load-note" role="status">{loadError}</p>}
+      {loading || owner === undefined ? <div className="orders-empty-state"><p>Loading your orders…</p></div> : loadError && <p className="orders-load-note" role="status">{loadError}</p>}
       {cancelError && <p className="orders-load-note" role="alert">{cancelError}</p>}
-      {!loading && currentOrders.length === 0 ? (
+      {!loading && owner !== undefined && owner !== false && currentOrders.length === 0 ? (
         <div className="orders-empty-state">
           <span className="orders-empty-icon" aria-hidden="true">✦</span>
           <p className="detail-eyebrow">A NEW LOOK IS WAITING</p>
@@ -127,7 +115,7 @@ function OrdersPage() {
               </p>
               <div className="order-card-actions">
                 <Link className="order-continue-link" to="/category/all">CONTINUE SHOPPING <span aria-hidden="true">→</span></Link>
-                {['pending', 'processing'].includes(String(order.status || 'pending').toLowerCase()) && (
+                {owner && ['pending', 'processing'].includes(String(order.status || 'pending').toLowerCase()) && (
                   <button
                     className="order-cancel-button"
                     type="button"
