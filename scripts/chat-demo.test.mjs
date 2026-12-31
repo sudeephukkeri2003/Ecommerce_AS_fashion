@@ -75,3 +75,25 @@ test('verified demo customer gets mocked GenerateContent and V5 stays disabled',
   assert.equal(failure.status, 502)
   assert.equal((await failure.json()).error, 'Shopping assistant unavailable')
 })
+
+test('502 diagnostics distinguish failure stages without exposing private error data', async t => {
+  const log = t.mock.method(console, 'error', () => {})
+  const send = async url => url.endsWith('/user') ? Response.json({ id: 'customer' }) : Response.json(false)
+  const rejected = Object.assign(new Error('{"reason":"API_KEY_INVALID","detail":"private-data"}'), { status: 400 })
+  for (const [generate, stage, category, status] of [
+    [() => { throw rejected }, 'gemini.generate', 'API_KEY_INVALID', 400],
+    [() => ({ text: '' }), 'gemini.generate', 'empty_reply', null],
+    [() => ({ functionCalls: [{ name: 'search_products', args: {} }] }), 'gemini.generate', 'missing_filters', null],
+    [() => ({ functionCalls: [{ name: 'search_products', args: { keyword: 'shirt' } }] }), 'catalogue.search', 'invalid_catalogue', null],
+  ]) {
+    const response = await handleChat(request({ ...message, message: 'private-data' }), config,
+      () => ({ models: { generateContent: generate } }), send)
+    assert.equal(response.status, 502)
+    assert.deepEqual(await response.json(), { error: 'Shopping assistant unavailable' })
+    const [label, details] = log.mock.calls.at(-1).arguments
+    assert.equal(label, 'shop-assistant 502')
+    assert.deepEqual(details, { stage, category, upstreamStatus: status, elapsedMs: details.elapsedMs })
+    assert.ok(Number.isFinite(details.elapsedMs))
+  }
+  assert.equal(log.mock.callCount(), 4)
+})
