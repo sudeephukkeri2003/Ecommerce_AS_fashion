@@ -12,6 +12,9 @@ import { cartIntent } from './cartAssist.js'
 import { supportGuide } from './supportGuide.js'
 import './ShoppingChat.css'
 
+const chatEnabled = import.meta.env.SHOP_ASSISTANT_ROLLOUT ||
+  /^http:\/\/(?:127\.0\.0\.1|localhost):(?:54321|57721)\/?$/.test(import.meta.env.VITE_SUPABASE_URL)
+
 function greeting(firstName) {
   const name = firstName?.trim()
   return (name ? 'Hi ' + name : 'Hi') + '! Welcome to Spy Fashions. Looking for something today?'
@@ -104,13 +107,13 @@ function ShoppingBag() {
   )
 }
 
-function Welcome({ user, start, minimize }) {
+function Welcome({ online, start, minimize }) {
   const [fit, setFit] = useState(false)
   return (
     <div className="sf-welcome">
       <ShoppingBag />
       <h2>What’s your style? <span aria-hidden="true">✦</span></h2>
-      <p><span>Explore collections, get fit tips or find your orders with our {user ? 'shopping assistant' : 'offline guide'}.</span></p>
+      <p><span>Explore collections, get fit tips or find your orders with our {online ? 'shopping assistant' : 'offline guide'}.</span></p>
       <div className="sf-shortcuts">
         <Link to="/category/all" onClick={minimize}><StyleIcon kind="hanger" />Collections</Link>
         <button aria-expanded={fit} onClick={() => setFit(!fit)}><StyleIcon kind="fit" />Fit tips</button>
@@ -313,7 +316,7 @@ function Conversation({ firstName, customerId, visible, onClose, onEnd, cart, ca
     const timer = setTimeout(async () => {
       const support = supportGuide(last.text, signedIn)
       let reply = support?.productHelp ? null : support ?? last.cartReply
-      if (!reply && signedIn && (!last.suggestion || last.text === 'Track an order')) {
+      if (!reply && chatEnabled && signedIn && (!last.suggestion || last.text === 'Track an order')) {
         try {
           reply = await requestReply(messages, conversationId, customerId, signal)
         } catch {
@@ -410,6 +413,7 @@ function Conversation({ firstName, customerId, visible, onClose, onEnd, cart, ca
 }
 
 function Widget({ user, hidden, cart }) {
+  const online = Boolean(chatEnabled && user && !user.is_anonymous)
   const [open, setOpen] = useState(false)
   const [stage, setStage] = useState('welcome')
   const [details, setDetails] = useState(null)
@@ -440,16 +444,16 @@ function Widget({ user, hidden, cart }) {
       <section id="sf-panel" aria-label="Shopping assistant" hidden={!open} className="sf-panel sf-intro">
         <div className="sf-heading">
           <span className="sf-mark"><StyleIcon kind="hanger" /></span>
-          <div><strong>Spy Fashions</strong><small>{user ? 'Signed in · Shopping assistant' : 'Offline shopping guide'}</small></div>
-          {stage === 'welcome' && !user && <span className="sf-status">Offline</span>}
+          <div><strong>Spy Fashions</strong><small>{online ? 'Signed in · Shopping assistant' : 'Offline shopping guide'}</small></div>
+          {stage === 'welcome' && !online && <span className="sf-status">Offline</span>}
           <button ref={closeButton} aria-label="Minimize chat" onClick={() => toggle(false)}>×</button>
         </div>
         {stage === 'welcome' && (
-          <Welcome user={user} start={() => setStage('details')} minimize={() => toggle(false)} />
+          <Welcome online={online} start={() => setStage('details')} minimize={() => toggle(false)} />
         )}
         {stage === 'details' && <Details user={user} onStart={data => { setDetails(data); setStage('chat') }} />}
         {stage === 'chat' && details && (
-          <Conversation cart={cart} customerId={user?.id} canPersonalise={Boolean(user && !user.is_anonymous)}
+          <Conversation cart={cart} customerId={user?.id} canPersonalise={online}
             firstName={details.firstName} visible={open && !hidden} onClose={() => toggle(false)}
             onEnd={() => { setDetails(null); setStage('welcome') }} />
         )}
