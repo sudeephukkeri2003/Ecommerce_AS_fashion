@@ -263,22 +263,36 @@ function Details({ user, onStart }) {
   )
 }
 
-async function requestReply(messages, conversationId, signal) {
+async function requestReply(messages, conversationId, customerId, signal) {
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession()
+  if (signal.aborted) return
+  if (sessionError || !session?.access_token || session.user?.id !== customerId || session.user.is_anonymous) {
+    console.warn('[shop-assistant] Missing or changed customer session; message not sent')
+    return
+  }
   const last = messages.at(-1)
   const history = messages.slice(1, -1).slice(-12).map(message =>
     message.preferenceEdited ? '[Earlier shopping context cleared]' : message.text.slice(0, 4000))
-  const { data, error } = await supabase.functions.invoke('shop-assistant', {
+  // Pin this turn to the session checked above. The shared client supplies apikey.
+  const { data, error, response } = await supabase.functions.invoke('shop-assistant', {
+    headers: { Authorization: `Bearer ${session.access_token}` },
     body: { message: last.text, conversationId, context: { greeting: messages[0].text, history } },
     signal,
   })
-  if (error || data?.conversationId !== conversationId || !data.reply?.trim()) {
-    throw new Error('Chat unavailable')
+  if (error || data?.conversationId !== conversationId || typeof data.reply !== 'string' || !data.reply.trim()) {
+    if (!signal.aborted) {
+      const status = response?.status ?? error?.context?.status
+      const issue = !error ? 'Invalid reply' : status ? 'Request failed' : 'No response; check network and CORS'
+      console.warn('[shop-assistant]', issue, status ?? '', new URL(import.meta.env.VITE_SUPABASE_URL).hostname)
+    }
+    return
   }
   return { text: data.reply, products: data.products, comparison: data.comparison, stock: data.stock,
     enquiry: data.enquiry, enquiries: data.enquiries, orders: data.orders }
 }
 
-function Conversation({ firstName, signedIn, visible, onClose, onEnd, cart, canPersonalise }) {
+function Conversation({ firstName, customerId, visible, onClose, onEnd, cart, canPersonalise }) {
+  const signedIn = Boolean(customerId)
   const [conversationId] = useState(() => crypto.randomUUID())
   const [messages, setMessages] = useState(() => [{ text: greeting(firstName), time: new Date() }])
   const [draft, setDraft] = useState('')
@@ -301,9 +315,10 @@ function Conversation({ firstName, signedIn, visible, onClose, onEnd, cart, canP
       let reply = support?.productHelp ? null : support ?? last.cartReply
       if (!reply && signedIn && (!last.suggestion || last.text === 'Track an order')) {
         try {
-          reply = await requestReply(messages, conversationId, signal)
+          reply = await requestReply(messages, conversationId, customerId, signal)
         } catch {
           if (signal.aborted) return
+          console.warn('[shop-assistant] Unexpected session or request failure')
         }
       }
       if (!signal.aborted) {
@@ -315,7 +330,7 @@ function Conversation({ firstName, signedIn, visible, onClose, onEnd, cart, canP
       clearTimeout(timer)
       controller.abort()
     }
-  }, [last, messages, conversationId, signedIn])
+  }, [last, messages, conversationId, signedIn, customerId])
 
   function send(value, suggestion = false) {
     const text = value.trim()
@@ -434,7 +449,7 @@ function Widget({ user, hidden, cart }) {
         )}
         {stage === 'details' && <Details user={user} onStart={data => { setDetails(data); setStage('chat') }} />}
         {stage === 'chat' && details && (
-          <Conversation cart={cart} signedIn={Boolean(user)} canPersonalise={Boolean(user && !user.is_anonymous)}
+          <Conversation cart={cart} customerId={user?.id} canPersonalise={Boolean(user && !user.is_anonymous)}
             firstName={details.firstName} visible={open && !hidden} onClose={() => toggle(false)}
             onEnd={() => { setDetails(null); setStage('welcome') }} />
         )}
