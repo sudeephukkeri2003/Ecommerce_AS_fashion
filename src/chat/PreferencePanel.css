@@ -1,0 +1,20 @@
+.sf-preferences { font-size: 14px; color: var(--navy); overflow-wrap: anywhere; }
+.sf-preferences button, .sf-preferences select, .sf-preferences input {
+  font: inherit;
+  color: var(--navy);
+  background: white;
+  padding: 8px 12px;
+  border: 1px solid #d6c39c;
+  border-radius: 14px;
+  margin: 4px 6px 4px 0;
+  max-width: 100%;
+  min-height: 38px;
+}
+.sf-preferences button { cursor: pointer; }
+.sf-preferences button:disabled { opacity: .55; cursor: default; }
+.sf-preferences .sf-bubble { margin-top: 6px; }
+.sf-preferences .sf-bubble button:first-of-type { background: var(--navy); color: white; }
+.sf-preferences strong, .sf-preferences small, .sf-preferences input { display: block; }
+.sf-preferences input { width: 100%; box-sizing: border-box; }
+.sf-preferences .sf-bubble p { font-size: inherit; margin: 6px 0; }
+.sf-preferences .sf-bubble > div { padding: 6px 0; border-bottom: 1px solid #ede5d4; }

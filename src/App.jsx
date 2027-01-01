@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import './App.css'
 
+import ShoppingChat from './chat/ShoppingChat.jsx'
 import Footer from './components/Footer.jsx'
 import Header from './components/Header.jsx'
 
@@ -21,6 +22,7 @@ import AdminListingsPage from './pages/AdminListingsPage.jsx'
 
 import { supabase } from './supabaseClient.js'
 import { toCatalogProduct } from './data/productCatalog.js'
+import { observeOrderOwner } from './data/orderHistory.js'
 
 // 🔐 ADMIN SECURITY CHECK
 function AdminGuard({ children }) {
@@ -98,6 +100,8 @@ function AdminGuard({ children }) {
 
 // MAIN WEBSITE
 function AppContent() {
+  const [orderOwner, setOrderOwner] = useState()
+  useEffect(() => observeOrderOwner(supabase.auth, setOrderOwner), [])
   const { pathname } = useLocation()
   const [products, setProducts] = useState([])
   const [productsLoading, setProductsLoading] = useState(true)
@@ -308,7 +312,7 @@ function AppContent() {
 
         <Route path="/about" element={<AboutPage />} />
 
-        <Route path="/orders" element={<OrdersPage />} />
+        <Route path="/orders" element={<OrdersPage key={String(orderOwner)} owner={orderOwner} />} />
 
         {/* 🔐 ADMIN ROUTE */}
         <Route
@@ -347,7 +351,7 @@ function AppContent() {
 
         <Route
           path="/payment"
-          element={<PaymentPage items={cartItems} setCartItems={setCartItems} />}
+          element={<PaymentPage key={String(orderOwner)} owner={orderOwner} items={cartItems} setCartItems={setCartItems} />}
         />
 
         <Route
@@ -365,6 +369,7 @@ function AppContent() {
       </Routes>
 
       <Footer />
+      <ShoppingChat cart={{ items: cartItems, addToCart, products }} />
     </div>
   )
 }

@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatPrice } from '../data/products.js'
 import { supabase } from '../supabaseClient.js'
+import { saveOrder } from '../data/orderHistory.js'
 
 function readDeliveryDetails() {
   try {
@@ -11,8 +12,13 @@ function readDeliveryDetails() {
   }
 }
 
-function PaymentPage({ items, setCartItems }) {
-  const delivery = useMemo(readDeliveryDetails, [])
+function PaymentPage({ owner, items, setCartItems }) {
+  const delivery = useMemo(() => readDeliveryDetails(), [])
+  const active = useRef(false)
+  useLayoutEffect(() => {
+    active.current = true
+    return () => { active.current = false }
+  }, [])
   const [paymentState, setPaymentState] = useState('ready')
   const [error, setError] = useState('')
   const [orderId, setOrderId] = useState('')
@@ -29,12 +35,18 @@ function PaymentPage({ items, setCartItems }) {
 
     setSubmitting(true)
     setError('')
-    const { data: { user } } = await supabase.auth.getUser()
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession()
+    if (!active.current) return
+    if (sessionError || (session?.user?.id ?? null) !== owner) {
+      setSubmitting(false)
+      setError('Your session changed. Please verify your account before continuing.')
+      return
+    }
     const newOrderId = `ASF-${Date.now().toString().slice(-6)}`
     const order = {
       order_id: newOrderId,
-      customer_id: user?.id || null,
       ...delivery,
+      customer_id: owner,
       items: items.map((item) => ({
         id: item.id,
         name: item.name,
@@ -51,6 +63,8 @@ function PaymentPage({ items, setCartItems }) {
     }
 
     const { error: saveError } = await supabase.from('orders').insert(order)
+    // A guest response arriving after sign-in must not repopulate the guest cache.
+    if (!active.current && (owner === null || saveError)) return
     setSubmitting(false)
     if (saveError) {
       setPaymentState('failed')
@@ -60,11 +74,11 @@ function PaymentPage({ items, setCartItems }) {
 
     const savedOrder = { ...order, created_at: new Date().toISOString() }
     try {
-      const previousOrders = JSON.parse(localStorage.getItem('spy-fashions-orders') || '[]')
-      localStorage.setItem('spy-fashions-orders', JSON.stringify([savedOrder, ...previousOrders]))
+      saveOrder(owner, savedOrder)
     } catch {
       // The Supabase order is saved even if local order history is unavailable.
     }
+    if (!active.current) return
     sessionStorage.removeItem('spy-checkout-draft')
     setCartItems([])
     setOrderId(newOrderId)
@@ -78,7 +92,7 @@ function PaymentPage({ items, setCartItems }) {
           <span className="payment-confirmation-icon" aria-hidden="true">✓</span>
           <p className="detail-eyebrow">DEMO PAYMENT COMPLETE</p>
           <h1>Thank you for your order</h1>
-          <p>Your demo payment succeeded. Your order is now being processed; dispatch is handled separately by the store.</p>
+          <p>Simulation successful. No money was collected. Your demo order was saved.</p>
           <strong className="payment-confirmation-order">Order #{orderId} · {formatPrice(total)}</strong>
           <Link className="orders-shop-link" to="/orders">VIEW MY ORDERS <span aria-hidden="true">→</span></Link>
         </section>
@@ -116,7 +130,7 @@ function PaymentPage({ items, setCartItems }) {
           </div>
           {error && <p className="checkout-submit-error" role="alert">{error}</p>}
           <div className="demo-payment-actions payment-page-actions">
-            <button type="button" className="demo-pay-success" onClick={() => simulatePayment(true)} disabled={submitting}>
+            <button type="button" className="demo-pay-success" onClick={() => simulatePayment(true)} disabled={submitting || owner === undefined || owner === false}>
               {submitting ? 'PROCESSING…' : `SIMULATE SUCCESS · ${formatPrice(total)}`}
             </button>
             <button type="button" className="demo-pay-failure" onClick={() => simulatePayment(false)} disabled={submitting}>SIMULATE FAILURE</button>
@@ -135,7 +149,7 @@ function PaymentPage({ items, setCartItems }) {
               </div>
             ))}
           </div>
-          <div className="payment-total"><span>Total to pay</span><strong>{formatPrice(total)}</strong></div>
+          <div className="payment-total"><span>Demo total</span><strong>{formatPrice(total)}</strong></div>
           <div className="payment-delivery-note"><span>Delivering to</span><strong>{delivery.customer_name}</strong><small>{delivery.customer_address}, {delivery.customer_city} {delivery.customer_pincode}</small></div>
         </aside>
       </div>

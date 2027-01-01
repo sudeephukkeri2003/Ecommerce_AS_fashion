@@ -5,9 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:assistant": "supabase functions serve shop-assistant --env-file supabase/functions/shop-assistant/.env.local",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:gemini": "node scripts/gemini-smoke.mjs",
+    "test:gemini:interactions": "node scripts/gemini-smoke.mjs --interactions"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
@@ -16,10 +19,12 @@
     "react-router-dom": "^7.18.4"
   },
   "devDependencies": {
+    "@google/genai": "3.12.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
     "oxlint": "^1.81.0",
+    "supabase": "^3.8.0",
     "vite": "^8.3.0"
   }
 }
