@@ -12,6 +12,66 @@ const row = {
 const run = (filters, rows = [row]) => search(url, {}, filters, async request =>
   Response.json(rows.filter(item => item.id > Number(new URL(request).searchParams.get('id')?.slice(3) ?? -1))))
 
+const clothing = [
+  ['Men Everyday Cotton Crew T-Shirt', 449],
+  ['Men Classic Oxford Casual Shirt', 529],
+  ['Men Essential Zip Hoodie', 609],
+  ['Men Sweatshirt', 699],
+  ['Men Printed Shirt', 1000],
+  ['Women Casual Shirt', 750],
+].map(([name, price], index) => ({
+  ...row, id: index + 1, name: 'Demo | ' + name, price, sale_price: price,
+  category: name.startsWith('Women') ? 'women' : 'men', product_type: 'Clothing', subcategory: 'Clothing',
+  variants: [{ size: 'M', color: 'Black', price, stock: 2 }],
+}))
+
+test('T-shirt spelling, punctuation and plurals match only T-shirts', async () => {
+  for (const term of ['tshirt', 't-shirt', 't shirt', 'T  SHIRTS!', 'T‑shirts', 'tshirts']) {
+    for (const field of ['keyword', 'name', 'productType', 'subcategory']) {
+      assert.deepEqual((await run({ [field]: term }, clothing)).map(p => p.id), [1])
+    }
+  }
+  for (const term of ['shirt', 'shirts']) {
+    assert.deepEqual((await run({ keyword: term, productType: term }, clothing)).map(p => p.id), [1, 2, 5, 6])
+  }
+  assert.deepEqual(await run({ keyword: 'shirt' }, [{ ...clothing[2], description: 'Wear with a shirt' }]), [])
+  assert.deepEqual(await run({ productType: 'shirt' }, [{ ...clothing[1], product_type: 'jacket' }]), [])
+  assert.deepEqual(await run({ productType: 'cotton' }, clothing), [])
+})
+
+test('garment searches exclude accessory names but explicit accessory searches still work', async () => {
+  const items = [
+    ['Women Lightweight Summer Dress', 'women', 'Clothing'],
+    ['Watches Slim Dress Watch', 'watches', 'Watches'],
+    ['Women Textured Polo Top', 'women', 'Clothing'],
+    ['Footwear Everyday Low Top Sneakers', 'footwear', 'Shoes'],
+    ['Bags Dress Bag', 'bags', 'Bags'],
+    ['Men Slim Dress Watch', 'men', 'Watches'],
+    ['Bags T-Shirt Tote', 'bags', 'Clothing'],
+  ].map(([name, category, type], index) => ({
+    ...row, id: index + 1, name: 'Demo | ' + name, category, product_type: type, subcategory: type,
+  }))
+  for (const [term, ids] of [['dress', [1]], ['dresses', [1]], ['top', [3]], ['tops', [3]], ['t-shirt', []]]) {
+    for (const field of ['keyword', 'name', 'productType', 'subcategory']) {
+      assert.deepEqual((await run({ [field]: term }, items)).map(p => p.id), ids, field + ': ' + term)
+    }
+  }
+  assert.deepEqual((await run({ keyword: 'dress watch', category: 'watches' }, items)).map(p => p.id), [2])
+  assert.deepEqual((await run({ name: 'low top sneakers' }, items)).map(p => p.id), [4])
+})
+
+test('generic clothing matching keeps same-variant, visibility, brand, audience and budget restrictions', async () => {
+  const filters = { productType: 'shirts', category: 'men', maxPrice: 999.99, color: 'black', size: 'm', brand: 'QA' }
+  assert.deepEqual((await run(filters, clothing)).map(p => p.price), [449, 529])
+  for (const change of [{ color: 'red' }, { size: 's' }, { brand: 'other' }, { maxPrice: 448 }]) {
+    assert.deepEqual(await run({ ...filters, ...change }, clothing), [])
+  }
+  for (const change of [{ available: false }, { status: 'draft' }, { stock_status: 'out_of_stock' },
+    { variants: [{ size: 'M', color: 'Black', stock: 0 }] }]) {
+    assert.deepEqual(await run(filters, [{ ...clothing[0], ...change }]), [])
+  }
+})
+
 test('combined filters and sale price', async () => {
   const filters = { name: 'OXFORD', keyword: 'cotton', category: 'men', subcategory: 'formal',
     productType: 'shirt', brand: 'qa', minPrice: 800, maxPrice: 800 }
@@ -67,6 +127,31 @@ test('invalid filters and database failure', async () => {
 
 const env = { SHOP_ASSISTANT_LIVE: 'true', SUPABASE_URL: url, GEMINI_MODEL: 'mock',
   GEMINI_API_KEY: 'mock', SUPABASE_ANON_KEY: 'mock' }
+
+test('reported customer prompts produce grounded product cards through the search tool', async () => {
+  for (const [message, args, expected] of [
+    ['give me t shirt', { keyword: 't shirt', productType: 't-shirt' }, [449]],
+    ["show me men's shirts under ₹1,000", { keyword: 'shirts', productType: 'shirt' }, [449, 529]],
+    ['Show me men’s shirts under ₹1,000.', { keyword: 'shirt', maxPrice: 1000 }, [449, 529]],
+  ]) {
+    const input = new Request(url, { method: 'POST', headers: { authorization: 'Bearer mock' },
+      body: JSON.stringify({ message, context: { greeting: 'Hello', history: [] } }) })
+    const client = () => ({ models: { generateContent: async () => ({
+      functionCalls: [{ name: 'search_products', args }],
+    }) } })
+    const response = await handleChat(input, env, client, async target => {
+      if (target.endsWith('/user')) return Response.json({ id: 'customer' })
+      if (target.endsWith('/is_store_admin')) return Response.json(false)
+      return Response.json(new URL(target).searchParams.has('id') ? [] : clothing)
+    })
+    assert.equal(response.status, 200)
+    const body = await response.json()
+    assert.deepEqual(body.products.map(p => p.price), expected)
+    assert.match(body.reply, /Everyday Cotton Crew T-Shirt/)
+    assert.doesNotMatch(JSON.stringify(body), /cost_price|No matching products/)
+  }
+})
+
 const request = () => new Request(url, { method: 'POST', headers: { authorization: 'Bearer customer',
   origin: 'http://localhost:5174' }, body: JSON.stringify({ message: 'shirts', conversationId: 'test',
   context: { greeting: 'Hello', history: ['blue', 'OK'] } }) })

@@ -8,12 +8,14 @@ export function preferences(history, message, saved = {}) {
       for (const key of Object.keys(filters)) delete filters[key]
       continue
     }
-    const size = value.match(/\bsize\s+([\w-]+)/)?.[1] ?? value.match(/\b(xx?s|s|m|l|x{1,3}l)\b/)?.[1]
+    // An apostrophe after a word marks a contraction or possessive, not an opening quote.
+    const size = value.match(/\bsize\s+(?:is\s+)?['"‘“]?(x*[sl]|m|small|medium|large|free|one size|\d+[\w-]*)\b/)?.[1] ??
+      value.match(/(?<!\w['’])\b(xx?s|s|m|l|x{1,3}l)\b/)?.[1]
     const color = value.match(new RegExp('\\b(' + colours + ')\\b', 'g'))?.at(-1)
     const brand = value.match(/\b(?:brand(?: is| to)?|by|from)\s+([\w-]+)/)?.[1]
     const category = value.match(/\b(?:women|men|kids|boys|girls|unisex)\b/)?.[0] ?? value.match(/\bcategory(?: is| to)?\s+([\w-]+)/)?.[1]
     const budget = value.match(/\b(under|below|budget(?: is| of| to)?|up to|within|maximum|max|at most)\s*(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d+)?)/)
-    if (size && !['is', 'to', 'for', 'of', 'and', 'available'].includes(size)) filters.size = size
+    if (size) filters.size = size
     if (color) filters.color = color
     if (brand && !['the', 'my', 'any', 'is', 'do', 'what', 'you', 'price', 'size', 'colour', 'color', 'low', 'high', 'this', 'that', 'another'].includes(brand)) filters.brand = brand
     if (category) filters.category = category

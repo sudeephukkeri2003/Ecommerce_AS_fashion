@@ -7,8 +7,9 @@ const searchTool = {
       ...Object.fromEntries(['keyword', 'name', 'category', 'subcategory', 'productType', 'brand', 'size', 'color']
     .map(key => [key, { type: 'STRING' }])),
       category: { type: 'STRING', description: 'Exact audience category, e.g. men or women. Do not use garment names here.' },
-      productType: { type: 'STRING', description: 'Exact singular garment type, e.g. shirt for shirts or jacket for jackets.' },
-      keyword: { type: 'STRING', description: 'A single search term, e.g. shirt. Use singular terms for plural requests.' },
+      productType: { type: 'STRING', description: 'Only use a known catalogue type. Clothing and Kidswear are broad types. Omit for garment searches.' },
+      subcategory: { type: 'STRING', description: 'Only use a known catalogue subcategory. Do not infer it from a garment name.' },
+      keyword: { type: 'STRING', description: 'Use the garment term alone, e.g. t-shirt or shirt. Put audience in category and budget in price filters.' },
       minPrice: { type: 'NUMBER' },
       maxPrice: { type: 'NUMBER' },
       inStockOnly: { type: 'BOOLEAN' },

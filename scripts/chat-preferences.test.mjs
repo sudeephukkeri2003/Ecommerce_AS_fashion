@@ -79,6 +79,34 @@ test('conversation prompts cover eight purposes and avoid repeating a saved choi
   assert.equal(choice('brands', 'QA, '), null)
 })
 
+test('possessives never introduce size S or replace a customer size', () => {
+  for (const category of ['men', 'women']) {
+    for (const apostrophe of ["'", '’']) {
+      const message = 'Show me ' + category + apostrophe + 's shirts under ₹1,000.'
+      assert.deepEqual(preferences([], message), { category, maxPrice: 999.99 })
+      assert.equal(preferences([], message, { size: 'xl' }).size, 'xl')
+      assert.equal(preferences([], message + ' M').size, 'm')
+      assert.equal(preferences([], message + ' size S').size, 's')
+    }
+  }
+  for (const size of ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL']) {
+    assert.equal(preferences([], 'I wear ' + size).size, size.toLowerCase())
+  }
+})
+
+test('quoted and conversational sizes override saved sizes without treating possessives as sizes', () => {
+  const saved = { size: 'l' }
+  for (const [message, size] of [
+    ["I wear 'M'", 'm'], ["size 'S'", 's'], ['size is XL', 'xl'], ['size is “XS”', 'xs'],
+    ["men's shirts", 'l'], ["women's shirts M", 'm'], ['women’s shirts', 'l'],
+    ['I’m looking for men’s shirts', 'l'], ["men's shirts size 'M'", 'm'],
+    ['what size is available?', 'l'], ['show the size chart', 'l'], ['size 4-5Y', '4-5y'],
+    ['my size is unchanged', 'l'], ['size 2XL', '2xl'],
+  ]) {
+    assert.equal(preferences([], message, saved).size, size, message)
+  }
+})
+
 test('only customer turns set preferences and clearing removes them', () => {
   const history = [{ role: 'model', parts: [{ text: 'Try red in size L' }] }]
   assert.deepEqual(preferences(history, 'Show shirts'), {})

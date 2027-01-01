@@ -2,6 +2,46 @@ const fields = ['name', 'keyword', 'category', 'subcategory', 'productType', 'br
 const normalize = value => typeof value === 'string' ? value.trim().toLowerCase() : ''
 const invalid = () => { throw new Error('Invalid search') }
 
+// Canonicalize garment words only. Brand, audience and variant filters stay exact.
+const garments = new Set(['shirt', 't shirt', 'hoodie', 'jacket', 'sweater', 'blouse', 'cardigan',
+  'dress', 'top', 'trouser', 'jean', 'shorts', 'sweatshirt'])
+const genericTypes = new Set(['clothing', 'apparel', 'kidswear'])
+const clothingCategories = new Set(['men', 'women', 'kids', 'boys', 'girls', 'unisex'])
+const accessoryTypes = new Set(['watch', 'watches', 'footwear', 'shoe', 'shoes', 'sneakers', 'bag', 'bags', 'accessories'])
+function terms(value) {
+  return normalize(value).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()
+    .replace(/\btshirts?\b/g, 't shirt')
+    .split(' ').map(word => {
+      if (word === 'dresses') return 'dress'
+      return word.endsWith('s') && garments.has(word.slice(0, -1)) ? word.slice(0, -1) : word
+    }).join(' ')
+}
+
+function contains(value, phrase) {
+  return phrase && (' ' + terms(value) + ' ').includes(' ' + phrase + ' ')
+}
+
+// "Dress" is a garment query, but "dress watch" names an accessory.
+function compatibleGarment(row, filter) {
+  if (![filter.keyword, filter.name, filter.productType, filter.subcategory]
+    .some(value => value && garments.has(terms(value).split(' ').at(-1)))) return true
+  const category = terms(row.category)
+  const type = terms(row.product_type)
+  const subcategory = terms(row.subcategory)
+  if ([category, type, subcategory].some(value => accessoryTypes.has(value))) return false
+  if (category) return clothingCategories.has(category) || genericTypes.has(category) || garments.has(category)
+  return [type, subcategory].some(value => genericTypes.has(value) || garments.has(value))
+}
+
+function matchesType(row, field, value) {
+  const wanted = terms(value)
+  const stored = terms(row[field])
+  if (wanted && stored === wanted) return true
+  if (!genericTypes.has(stored) || !garments.has(wanted)) return false
+  const other = field === 'product_type' ? row.subcategory : row.product_type
+  return contains(row.name, wanted) || contains(other, wanted)
+}
+
 export function validate(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) invalid()
   const filters = {}
@@ -22,12 +62,18 @@ export function validate(input) {
 
 export function match(row, f) {
   if (row.status !== 'active' || row.available !== true || !normalize(row.name)) return
-  if (f.name && !normalize(row.name).includes(f.name)) return
-  if (f.keyword && ![row.name, row.description, row.category, row.subcategory, row.product_type, row.brand]
-    .some(value => normalize(value).includes(f.keyword))) return
-  for (const key of ['category', 'subcategory', 'productType', 'brand']) {
-    if (f[key] && normalize(row[key === 'productType' ? 'product_type' : key]) !== f[key]) return
+  if (!compatibleGarment(row, f)) return
+  if (f.name && !contains(row.name, terms(f.name))) return
+  if (f.keyword) {
+    const keyword = terms(f.keyword)
+    const values = [row.name, row.subcategory, row.product_type]
+    if (!garments.has(keyword)) values.push(row.description, row.category, row.brand)
+    if (!values.some(value => contains(value, keyword))) return
   }
+  if (f.productType && !matchesType(row, 'product_type', f.productType)) return
+  if (f.subcategory && !matchesType(row, 'subcategory', f.subcategory)) return
+  if (f.category && normalize(row.category) !== f.category) return
+  if (f.brand && normalize(row.brand) !== f.brand) return
   if (!Array.isArray(row.variants) || !Number.isSafeInteger(row.stock_quantity) || row.stock_quantity < 0) return
   const base = row.sale_price ?? row.price ?? row.regular_price
   const variants = row.variants.length > 0
